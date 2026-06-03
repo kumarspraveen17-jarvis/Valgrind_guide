@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dev Setup Guide — WSL & Git</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ─── TOKENS ─── */
+    :root { --ease: cubic-bezier(.22,.68,0,1.2); --t: .28s; }
+
+    [data-theme="dark"] {
+      --bg: #080c14; --surface: rgba(255,255,255,.045); --surface-h: rgba(255,255,255,.09);
+      --border: rgba(255,255,255,.1); --border-h: rgba(99,255,220,.35);
+      --text: #e8edf5; --muted: #7a8a9e; --dim: #4b5a6a;
+      --brand: #00d4aa; --brand-2: #7c6fff; --brand-3: #f59e0b; --brand-4: #f472b6;
+      --ok: #22c55e; --term-bg: #060c18; --term-text: #c8f5e9;
+      --term-border: rgba(0,212,170,.22); --shadow: 0 24px 48px rgba(0,0,0,.6);
+      --glow: 0 0 32px rgba(0,212,170,.18); --glow2: 0 0 32px rgba(124,111,255,.2);
+    }
+    [data-theme="light"] {
+      --bg: #f5f7ff; --surface: #ffffff; --surface-h: #f0f4ff;
+      --border: #e1e7f5; --border-h: #6c63ff;
+      --text: #111827; --muted: #5b6b80; --dim: #9aa8b6;
+      --brand: #0ba38a; --brand-2: #6c63ff; --brand-3: #d97706; --brand-4: #db2777;
+      --ok: #16a34a; --term-bg: #12192b; --term-text: #c8f5e9;
+      --term-border: rgba(11,163,138,.3); --shadow: 0 12px 32px rgba(0,0,0,.09);
+      --glow: 0 0 24px rgba(0,212,170,.12); --glow2: 0 0 24px rgba(124,111,255,.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; padding: 0;
+      font-family: "Inter", sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6; overflow-x: hidden;
+      transition: background var(--t), color var(--t);
+    }
+
+    /* ─── AURORA ─── */
+    .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .aurora span { position: absolute; border-radius: 50%; filter: blur(90px); animation: drift 18s ease-in-out infinite alternate; }
+    .aurora span:nth-child(1) { width:700px;height:700px;background:radial-gradient(circle,#00d4aa2e,transparent 70%);top:-200px;left:-100px;opacity:.5; }
+    .aurora span:nth-child(2) { width:550px;height:550px;background:radial-gradient(circle,#7c6fff2a,transparent 70%);top:30%;right:-150px;animation-delay:-6s;opacity:.5; }
+    .aurora span:nth-child(3) { width:450px;height:450px;background:radial-gradient(circle,#f59e0b1e,transparent 70%);bottom:-100px;left:40%;animation-delay:-12s;opacity:.4; }
+    @keyframes drift { from{transform:translate(0,0) scale(1)} to{transform:translate(60px,40px) scale(1.12)} }
+
+    /* ─── PARTICLES ─── */
+    #particles { position:fixed;inset:0;z-index:0;pointer-events:none; }
+
+    /* ─── LAYOUT ─── */
+    .page { position:relative;z-index:1; }
+    .container { width:min(1080px,94vw);margin:0 auto; }
+
+    /* ─── NAV ─── */
+    .nav {
+      position:sticky;top:0;z-index:100;
+      backdrop-filter:blur(24px) saturate(160%);
+      -webkit-backdrop-filter:blur(24px) saturate(160%);
+      background:rgba(8,12,20,.75);
+      border-bottom:1px solid var(--border);
+      transition:background var(--t);
+    }
+    [data-theme="light"] .nav { background:rgba(245,247,255,.85); }
+    .nav-inner { display:flex;align-items:center;justify-content:space-between;padding:14px 0; }
+    .nav-brand { display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.05rem;cursor:pointer; }
+    .nav-icon { width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#00d4aa,#7c6fff);display:grid;place-items:center;font-size:.9rem; }
+    .nav-actions { display:flex;align-items:center;gap:10px; }
+    .back-btn {
+      border:1px solid var(--border);border-radius:99px;
+      background:var(--surface);color:var(--muted);
+      padding:7px 14px;font-family:inherit;font-size:.84rem;font-weight:600;
+      cursor:pointer;display:flex;align-items:center;gap:7px;
+      transition:all var(--t);
+    }
+    .back-btn:hover { border-color:var(--brand);color:var(--brand);box-shadow:var(--glow); }
+    .progress-pill {
+      border:1px solid var(--border);border-radius:99px;
+      background:var(--surface);color:var(--brand);
+      padding:7px 14px;font-size:.84rem;font-weight:600;
+      display:flex;align-items:center;gap:8px;pointer-events:none;
+    }
+    .progress-pill .bar { width:70px;height:4px;background:var(--border);border-radius:4px;overflow:hidden; }
+    .progress-pill .fill { height:100%;background:linear-gradient(90deg,#00d4aa,#7c6fff);border-radius:4px;transition:width .5s var(--ease);width:0%; }
+    .theme-btn {
+      border:1px solid var(--border);border-radius:99px;
+      background:var(--surface);color:var(--text);
+      padding:7px 14px;font-family:inherit;font-size:.84rem;font-weight:600;
+      cursor:pointer;display:flex;align-items:center;gap:7px;
+      transition:all var(--t);
+    }
+    .theme-btn:hover { border-color:var(--brand);box-shadow:var(--glow); }
+
+    /* ─── SCREENS ─── */
+    .screen { display:none; }
+    .screen.active { display:block; }
+
+    /* ─── LANDING ─── */
+    .landing {
+      min-height:calc(100vh - 65px);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:40px 0 60px;text-align:center;
+    }
+    .landing-badge {
+      display:inline-flex;align-items:center;gap:7px;
+      border:1px solid var(--border);background:var(--surface);
+      border-radius:99px;padding:7px 16px;font-size:.82rem;
+      color:var(--brand);font-weight:600;margin-bottom:24px;
+      animation:fadeUp .6s var(--ease) both;
+    }
+    .landing-badge::before { content:"";width:7px;height:7px;border-radius:50%;background:var(--brand);animation:pulse 2s ease infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+    .landing h1 {
+      margin:0 0 16px;
+      font-size:clamp(2.4rem,6vw,4.5rem);
+      font-weight:900;line-height:1.08;letter-spacing:-.8px;
+      animation:fadeUp .6s var(--ease) .1s both;
+    }
+    .landing h1 .g1 { background:linear-gradient(90deg,#00d4aa,#7c6fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+    .landing h1 .g2 { background:linear-gradient(90deg,#f59e0b,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text; }
+    .landing > p { margin:0 auto 48px;max-width:55ch;color:var(--muted);font-size:1.08rem;animation:fadeUp .6s var(--ease) .2s both; }
+
+    .choice-grid {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+      gap:20px;width:min(800px,94vw);
+      animation:fadeUp .6s var(--ease) .3s both;
+    }
+
+    .choice-card {
+      position:relative;overflow:hidden;
+      background:var(--surface);
+      border:1px solid var(--border);border-radius:24px;
+      padding:32px 28px;cursor:pointer;text-align:left;
+      transition:transform .35s var(--ease), border-color var(--t), box-shadow var(--t);
+    }
+    .choice-card::before {
+      content:"";position:absolute;inset:0;
+      background:var(--card-glow);opacity:0;
+      transition:opacity .4s;border-radius:24px;
+    }
+    .choice-card:hover { transform:translateY(-6px) scale(1.015); }
+    .choice-card:hover::before { opacity:1; }
+    .choice-card.wsl { --card-glow:radial-gradient(ellipse at top left,rgba(0,212,170,.12),transparent 60%); }
+    .choice-card.wsl:hover { border-color:rgba(0,212,170,.45);box-shadow:var(--shadow),0 0 40px rgba(0,212,170,.2); }
+    .choice-card.git { --card-glow:radial-gradient(ellipse at top left,rgba(124,111,255,.12),transparent 60%); }
+    .choice-card.git:hover { border-color:rgba(124,111,255,.45);box-shadow:var(--shadow),0 0 40px rgba(124,111,255,.2); }
+
+    .choice-icon {
+      width:56px;height:56px;border-radius:16px;
+      display:grid;place-items:center;font-size:1.5rem;
+      margin-bottom:18px;
+    }
+    .choice-card.wsl .choice-icon { background:linear-gradient(135deg,rgba(0,212,170,.2),rgba(0,212,170,.05));border:1px solid rgba(0,212,170,.3); }
+    .choice-card.git .choice-icon { background:linear-gradient(135deg,rgba(124,111,255,.2),rgba(124,111,255,.05));border:1px solid rgba(124,111,255,.3); }
+    .choice-card h3 { margin:0 0 8px;font-size:1.3rem;font-weight:800; }
+    .choice-card p { margin:0 0 20px;color:var(--muted);font-size:.93rem;line-height:1.55; }
+    .choice-arrow {
+      display:inline-flex;align-items:center;gap:8px;
+      font-size:.88rem;font-weight:700;
+      transition:gap var(--t);
+    }
+    .choice-card.wsl .choice-arrow { color:var(--brand); }
+    .choice-card.git .choice-arrow { color:var(--brand-2); }
+    .choice-card:hover .choice-arrow { gap:14px; }
+    .choice-tag {
+      position:absolute;top:16px;right:16px;
+      font-size:.72rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+      padding:4px 10px;border-radius:99px;
+    }
+    .choice-card.wsl .choice-tag { background:rgba(0,212,170,.12);color:var(--brand);border:1px solid rgba(0,212,170,.25); }
+    .choice-card.git .choice-tag { background:rgba(124,111,255,.12);color:var(--brand-2);border:1px solid rgba(124,111,255,.25); }
+
+    /* ─── SECTION HERO ─── */
+    .section-hero { padding:60px 0 40px;text-align:center; }
+    .section-hero .hero-badge {
+      display:inline-flex;align-items:center;gap:7px;
+      border:1px solid var(--border);background:var(--surface);
+      border-radius:99px;padding:7px 14px;font-size:.82rem;
+      font-weight:600;margin-bottom:20px;
+    }
+    .section-hero h1 { margin:0 0 14px;font-size:clamp(1.9rem,5vw,3.4rem);font-weight:900;letter-spacing:-.5px;line-height:1.1; }
+    .section-hero p { margin:0 auto 24px;max-width:60ch;color:var(--muted);font-size:1.05rem; }
+    .hero-chips { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
+    .chip {
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:99px;padding:6px 13px;font-size:.82rem;
+      color:var(--muted);font-weight:500;text-decoration:none;
+      cursor:pointer;transition:all var(--t);
+    }
+    .chip:hover { border-color:var(--brand);color:var(--brand);box-shadow:var(--glow); }
+
+    /* ─── SEARCH ─── */
+    .search-wrap { position:relative;margin:28px 0 0; }
+    .search-icon { position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--dim); }
+    .search-input {
+      width:100%;padding:13px 14px 13px 44px;
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:14px;color:var(--text);font-family:inherit;font-size:.97rem;outline:none;
+      transition:border-color var(--t),box-shadow var(--t);
+    }
+    .search-input:focus { border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,212,170,.14); }
+    .search-input::placeholder { color:var(--dim); }
+
+    /* ─── TIMELINE ─── */
+    .steps-section { padding:40px 0 80px; }
+    .steps-timeline { display:grid;grid-template-columns:48px 1fr;gap:0 18px; }
+    .tl-track { display:flex;flex-direction:column;align-items:center;padding-top:4px; }
+    .tl-dot {
+      width:46px;height:46px;border-radius:50%;
+      background:var(--surface);border:2px solid var(--border);
+      display:grid;place-items:center;font-weight:700;font-size:.9rem;flex-shrink:0;
+      transition:all var(--t);
+    }
+    .tl-dot.done { background:linear-gradient(135deg,#00d4aa,#7c6fff);border-color:transparent;box-shadow:var(--glow);color:#fff; }
+    .tl-dot.git-done { background:linear-gradient(135deg,#7c6fff,#f472b6);border-color:transparent;box-shadow:var(--glow2);color:#fff; }
+    .tl-line { flex:1;width:2px;background:var(--border);margin:6px 0;border-radius:2px;position:relative;overflow:hidden;min-height:28px; }
+    .tl-line-fill { position:absolute;inset:0 0 auto;height:0%;border-radius:2px;transition:height .6s var(--ease); }
+    .wsl-fill { background:linear-gradient(180deg,#00d4aa,#7c6fff); }
+    .git-fill { background:linear-gradient(180deg,#7c6fff,#f472b6); }
+    .tl-card-wrap { padding-bottom:24px; }
+
+    /* ─── CARDS ─── */
+    .card {
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:20px;padding:22px;box-shadow:var(--shadow);
+      transition:all var(--t);opacity:0;transform:translateY(16px);
+    }
+    .card.reveal { opacity:1;transform:translateY(0); }
+    .card:hover { border-color:var(--border-h);box-shadow:var(--shadow),var(--glow); }
+    .card.completed { border-color:rgba(0,212,170,.35);background:rgba(0,212,170,.03); }
+    .card.git-completed { border-color:rgba(124,111,255,.35);background:rgba(124,111,255,.03); }
+
+    .card-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap; }
+    .card-title-group { display:flex;align-items:center;gap:10px;flex-wrap:wrap; }
+    .step-tag { font-size:.75rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-radius:99px;padding:4px 10px; }
+    .wsl-tag { color:var(--brand);background:rgba(0,212,170,.12);border:1px solid rgba(0,212,170,.25); }
+    .git-tag { color:var(--brand-2);background:rgba(124,111,255,.12);border:1px solid rgba(124,111,255,.25); }
+    .card h2 { margin:0;font-size:1.15rem;font-weight:700; }
+    .card p { margin:0 0 14px;color:var(--muted);font-size:.95rem; }
+
+    .done-label { display:flex;align-items:center;gap:7px;font-size:.85rem;color:var(--muted);cursor:pointer;user-select:none;white-space:nowrap; }
+    .done-label input { display:none; }
+    .done-check { width:20px;height:20px;border-radius:6px;border:2px solid var(--border);display:grid;place-items:center;transition:all var(--t); }
+    .done-label input:checked ~ .done-check { background:linear-gradient(135deg,#00d4aa,#7c6fff);border-color:transparent; }
+    .git-done-label input:checked ~ .done-check { background:linear-gradient(135deg,#7c6fff,#f472b6); }
+    .done-label input:checked ~ .done-check::after { content:"✓";color:#fff;font-size:.75rem;font-weight:700; }
+
+    /* ─── COMMAND BLOCK ─── */
+    .cmd { position:relative;margin:10px 0; }
+    .cmd-label { display:flex;align-items:center;gap:7px;font-size:.75rem;color:var(--dim);font-family:"JetBrains Mono",monospace;margin-bottom:5px; }
+    .cmd-label::before { content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brand); }
+    .git-cmd .cmd-label::before { background:var(--brand-2); }
+    .cmd-block { position:relative;border-radius:14px;border:1px solid var(--term-border);background:var(--term-bg);overflow:hidden; }
+    .cmd-top { display:flex;align-items:center;gap:6px;padding:10px 12px 6px;border-bottom:1px solid var(--term-border); }
+    .cmd-dot { width:10px;height:10px;border-radius:50%; }
+    .cmd-dot:nth-child(1){background:#ff5f57} .cmd-dot:nth-child(2){background:#ffbd2e} .cmd-dot:nth-child(3){background:#28ca41}
+    .cmd-cwd { margin-left:8px;font-size:.76rem;color:var(--dim);font-family:"JetBrains Mono",monospace; }
+    pre { margin:0;padding:14px 52px 14px 16px;font-family:"JetBrains Mono",monospace;font-size:.84rem;line-height:1.7;color:var(--term-text);overflow-x:auto; }
+    pre .kw { color:#7c6fff; } pre .fl { color:#00d4aa; } pre .str { color:#fbbf24; } pre .cmt { color:#4b6070;font-style:italic; } pre .op { color:#f59e0b; } pre .br { color:#f472b6; }
+    .copy-btn { position:absolute;top:8px;right:8px;border:1px solid var(--term-border);border-radius:8px;background:rgba(255,255,255,.06);color:var(--term-text);font-family:"JetBrains Mono",monospace;font-size:.75rem;padding:5px 10px;cursor:pointer;transition:all var(--t); }
+    .copy-btn:hover { background:rgba(0,212,170,.14);border-color:var(--brand); }
+    .copy-btn.copied { color:var(--brand);border-color:var(--brand); }
+
+    /* ─── NUMBERED LIST STEPS ─── */
+    .step-list { list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:6px; }
+    .step-list li {
+      display:flex;align-items:flex-start;gap:12px;
+      background:rgba(255,255,255,.025);border:1px solid var(--border);
+      border-radius:10px;padding:10px 12px;font-size:.9rem;
+      transition:border-color var(--t);
+    }
+    .step-list li:hover { border-color:var(--border-h); }
+    .step-num {
+      min-width:24px;height:24px;border-radius:50%;
+      background:linear-gradient(135deg,#7c6fff,#00d4aa);
+      display:grid;place-items:center;font-size:.72rem;font-weight:700;color:#fff;flex-shrink:0;margin-top:1px;
+    }
+    .step-list code { font-family:"JetBrains Mono",monospace;font-size:.83em;color:var(--brand);background:rgba(0,212,170,.1);padding:2px 6px;border-radius:5px; }
+
+    /* ─── CALLOUTS ─── */
+    .callout { display:flex;gap:12px;padding:13px 15px;border-radius:12px;margin-top:12px;font-size:.91rem; }
+    .callout.warn { background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);color:var(--brand-3); }
+    .callout.info { background:rgba(124,111,255,.08);border:1px solid rgba(124,111,255,.3);color:var(--brand-2); }
+    .callout.tip  { background:rgba(0,212,170,.07);border:1px solid rgba(0,212,170,.25);color:var(--brand); }
+    .callout.danger { background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.28);color:#fb7185; }
+    .callout-icon { font-size:1.1rem;flex-shrink:0;margin-top:1px; }
+
+    /* ─── GIT COMMAND REFERENCE ─── */
+    .cmd-ref-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:14px; }
+    .cmd-ref {
+      background:rgba(255,255,255,.025);border:1px solid var(--border);
+      border-radius:12px;padding:14px;cursor:pointer;
+      transition:all var(--t);position:relative;overflow:hidden;
+    }
+    .cmd-ref::before { content:"";position:absolute;inset:0;background:radial-gradient(ellipse at top left,rgba(124,111,255,.1),transparent 60%);opacity:0;transition:opacity var(--t); }
+    .cmd-ref:hover { border-color:rgba(124,111,255,.4);transform:translateY(-2px);box-shadow:var(--glow2); }
+    .cmd-ref:hover::before { opacity:1; }
+    .cmd-ref h4 { margin:0 0 6px;font-size:.88rem;font-weight:700;color:var(--brand-2); }
+    .cmd-ref p  { margin:0;font-size:.82rem;color:var(--muted); }
+    .cmd-ref code { font-family:"JetBrains Mono",monospace;font-size:.8em;color:var(--brand);background:rgba(0,212,170,.1);padding:2px 6px;border-radius:5px;display:inline-block;margin-top:6px; }
+
+    /* ─── ACCORDION ─── */
+    details { border:1px solid var(--border);border-radius:12px;background:transparent;margin-top:12px;transition:border-color var(--t); }
+    details[open] { border-color:var(--border-h); }
+    summary { cursor:pointer;padding:12px 14px;font-size:.92rem;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px;color:var(--text); }
+    summary::before { content:"▶";font-size:.7rem;color:var(--brand);transition:transform var(--t); }
+    details[open] summary::before { transform:rotate(90deg); }
+    details ul { padding:0 16px 14px 36px;margin:0;color:var(--muted);font-size:.9rem;line-height:1.85; }
+    details ul code { font-family:"JetBrains Mono",monospace;font-size:.85em;color:var(--brand);background:rgba(0,212,170,.1);padding:2px 6px;border-radius:5px; }
+
+    /* ─── FOOTER ─── */
+    .footer { padding:28px 0 40px;text-align:center;color:var(--dim);font-size:.86rem;border-top:1px solid var(--border); }
+
+    /* ─── ANIMATIONS ─── */
+    @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+    /* ─── RESPONSIVE ─── */
+    @media(max-width:600px) {
+      .steps-timeline { grid-template-columns:36px 1fr;gap:0 12px; }
+      .tl-dot { width:36px;height:36px;font-size:.8rem; }
+      .choice-grid { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div class="aurora"><span></span><span></span><span></span></div>
+
+<div class="page">
+  <!-- ─── NAV ─── -->
+  <nav class="nav">
+    <div class="container nav-inner">
+      <div class="nav-brand" id="navBrand">
+        <div class="nav-icon">⚙</div>
+        Dev Setup Guide
+      </div>
+      <div class="nav-actions">
+        <button class="back-btn" id="backBtn" style="display:none">← Home</button>
+        <div class="progress-pill" id="progressPill" style="display:none">
+          <span id="progressText">0 / 5</span>
+          <div class="bar"><div class="fill" id="progressFill"></div></div>
+        </div>
+        <button class="theme-btn" id="themeBtn">
+          <span id="themeIcon">☀</span> <span id="themeLabel">Light</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ════════════════════ LANDING SCREEN ════════════════════ -->
+  <div class="screen active" id="screen-landing">
+    <section class="landing">
+      <div class="container" style="display:flex;flex-direction:column;align-items:center">
+        <div class="landing-badge">Interactive Developer Guide · Choose Your Path</div>
+        <h1>Where do you want<br>to <span class="g1">get started</span><br>today<span class="g2">?</span></h1>
+        <p>Pick a topic below and follow the interactive step-by-step guide. Track your progress, copy commands instantly, and get tips along the way.</p>
+
+        <div class="choice-grid">
+          <!-- WSL Card -->
+          <div class="choice-card wsl" onclick="showScreen('wsl')">
+            <span class="choice-tag">5 Steps</span>
+            <div class="choice-icon">🐧</div>
+            <h3>Valgrind on WSL</h3>
+            <p>Install Valgrind on WSL Ubuntu, set up 32-bit debug dependencies, build your C++ project with CMake, and run full leak analysis.</p>
+            <span class="choice-arrow">Start Guide <span>→</span></span>
+          </div>
+
+          <!-- Git Card -->
+          <div class="choice-card git" onclick="showScreen('git')">
+            <span class="choice-tag">14 Steps</span>
+            <div class="choice-icon">🌿</div>
+            <h3>Git Commands</h3>
+            <p>Full Git course — from first-time setup and cloning, through branching, committing, merging, rebasing, stashing, and history inspection.</p>
+            <span class="choice-arrow" style="color:var(--brand-2)">Start Guide <span>→</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ════════════════════ WSL SCREEN ════════════════════ -->
+  <div class="screen" id="screen-wsl">
+    <section class="section-hero">
+      <div class="container">
+        <div class="hero-badge" style="color:var(--brand)">🐧 WSL Ubuntu · Valgrind 3.22+</div>
+        <h1>Install & Run<br><span style="background:linear-gradient(90deg,#00d4aa,#7c6fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Valgrind on WSL</span></h1>
+        <p>Step-by-step guide covering base packages, 32-bit debug symbols, CMake build setup, and Valgrind leak analysis.</p>
+        <div class="hero-chips">
+          <a class="chip" href="#wsl-card-1">WSL Ubuntu</a>
+          <a class="chip" href="#wsl-card-2">32-bit i386</a>
+          <a class="chip" href="#wsl-card-3">CMake Debug</a>
+          <a class="chip" href="#wsl-card-4">Leak Analysis</a>
+          <a class="chip" href="#wsl-card-4">Suppressions</a>
+        </div>
+      </div>
+    </section>
+
+    <main class="steps-section">
+      <div class="container">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input class="search-input" id="wslSearch" type="text" placeholder="Search steps or commands…" />
+        </div>
+
+        <div class="steps-timeline" style="margin-top:28px" id="wslTimeline">
+
+          <!-- WSL STEP 1 -->
+          <div class="tl-track"><div class="tl-dot" id="wdot-1">1</div><div class="tl-line"><div class="tl-line-fill wsl-fill" id="wline-1"></div></div></div>
+          <div class="tl-card-wrap" style="padding-top:4px">
+            <article class="card wsl-step" id="wsl-card-1" data-search="install valgrind build-essential git cmake pkg-config g++ verify version">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag wsl-tag">Step 1</span><h2>Install Base Toolchain</h2></div>
+                <label class="done-label"><input type="checkbox" class="wsl-done" data-idx="0"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Update WSL Ubuntu and install Valgrind alongside essential build tools.</p>
+              <div class="cmd"><div class="cmd-label">ubuntu terminal</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="op">sudo</span> apt update && <span class="op">sudo</span> apt upgrade -y
+<span class="op">sudo</span> apt install -y valgrind build-essential git cmake pkg-config g++
+valgrind --version</code></pre>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- WSL STEP 2 -->
+          <div class="tl-track"><div class="tl-dot" id="wdot-2">2</div><div class="tl-line"><div class="tl-line-fill wsl-fill" id="wline-2"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card wsl-step" id="wsl-card-2" data-search="i386 libc6 libc6-dbg libc6-dev libstdc++6 multilib glibc 32-bit redirection strlen loader">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag wsl-tag">Step 2</span><h2>Install 32-bit Debug Dependencies</h2></div>
+                <label class="done-label"><input type="checkbox" class="wsl-done" data-idx="1"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Fixes the fatal Valgrind startup error about <code style="color:var(--brand);font-family:JetBrains Mono,monospace;font-size:.87em">strlen</code> not found in <code style="color:var(--brand);font-family:JetBrains Mono,monospace;font-size:.87em">ld-linux.so.2</code>.</p>
+              <div class="cmd"><div class="cmd-label">add i386 architecture + debug packages</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="op">sudo</span> dpkg --add-architecture i386
+<span class="op">sudo</span> apt-get update
+<span class="op">sudo</span> apt-get install -y libc6:i386 libc6-dbg:i386 libc6-dev:i386
+<span class="op">sudo</span> apt-get install -y libstdc++6:i386
+<span class="op">sudo</span> apt-get install -y gcc-multilib g++-multilib
+<span class="op">sudo</span> apt-get install -y glibc-source glibc-doc libc6-dev-i386
+<span class="op">sudo</span> apt-get install -y valgrind valgrind-dbg
+<span class="op">sudo</span> apt-get install -y libc6-dev libc6-dbg libc6-dev-* libc6-dbg-*</code></pre>
+                </div>
+              </div>
+              <div class="callout warn"><span class="callout-icon">⚠</span><span>Without i386 debug packages, Valgrind exits immediately with "Fatal error at startup: function redirection cannot be set up".</span></div>
+            </article>
+          </div>
+
+          <!-- WSL STEP 3 -->
+          <div class="tl-track"><div class="tl-dot" id="wdot-3">3</div><div class="tl-line"><div class="tl-line-fill wsl-fill" id="wline-3"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card wsl-step" id="wsl-card-3" data-search="wsl path windows build cmake make nproc debug linux">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag wsl-tag">Step 3</span><h2>Build Under WSL (Linux Binary)</h2></div>
+                <label class="done-label"><input type="checkbox" class="wsl-done" data-idx="2"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Map your Windows repo path to WSL and build a native Linux Debug binary. Valgrind cannot instrument Windows PE executables.</p>
+              <div class="cmd"><div class="cmd-label">navigate, configure and build</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">/mnt/c/Users/&lt;you&gt;/KCE_LIFT_NEW/lift</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Map Windows path to WSL</span>
+<span class="kw">cd</span> /mnt/c/Users/&lt;you&gt;/KCE_LIFT_NEW/lift
+
+<span class="cmt"># Create a Linux Debug build</span>
+mkdir -p build && <span class="kw">cd</span> build
+cmake .. <span class="fl">-DCMAKE_BUILD_TYPE=Debug</span>
+make -j<span class="str">$(nproc)</span></code></pre>
+                </div>
+              </div>
+              <div class="callout info"><span class="callout-icon">ℹ</span><span>Always build inside WSL using the Linux toolchain so Valgrind can properly instrument the binary.</span></div>
+            </article>
+          </div>
+
+          <!-- WSL STEP 4 -->
+          <div class="tl-track"><div class="tl-dot" id="wdot-4">4</div><div class="tl-line"><div class="tl-line-fill wsl-fill" id="wline-4"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card wsl-step" id="wsl-card-4" data-search="run valgrind leak-check full show-leak-kinds gen-suppressions projecttestrunner">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag wsl-tag">Step 4</span><h2>Run Valgrind</h2></div>
+                <label class="done-label"><input type="checkbox" class="wsl-done" data-idx="3"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Two modes — full leak report for analysis, or suppression generation to filter known false-positives.</p>
+              <div class="cmd"><div class="cmd-label">mode 1 — full leak report</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/lift/build</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code>valgrind <span class="fl">--leak-check=full</span> <span class="fl">--show-leak-kinds=all</span> \
+  ./elevatorCPU/tests/projecttestrunner</code></pre>
+                </div>
+              </div>
+              <div class="cmd"><div class="cmd-label">mode 2 — generate suppressions file</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/lift/build</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code>valgrind <span class="fl">--leak-check=full</span> <span class="fl">--gen-suppressions=all</span> \
+  ./elevatorCPU/tests/projecttestrunner <span class="str">2> suppressions.txt</span></code></pre>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- WSL STEP 5 -->
+          <div class="tl-track"><div class="tl-dot" id="wdot-5">5</div></div>
+          <div class="tl-card-wrap">
+            <article class="card wsl-step" id="wsl-card-5" data-search="note maintain separate repo branch valgrind workflow best practice suppression">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag wsl-tag">Step 5</span><h2>Workflow Best Practices</h2></div>
+                <label class="done-label"><input type="checkbox" class="wsl-done" data-idx="4"><div class="done-check"></div> Done</label>
+              </div>
+              <div class="callout warn"><span class="callout-icon">📦</span><span><strong>Maintain a separate repository or dedicated branch</strong> for Valgrind work, suppression files (<code style="font-family:JetBrains Mono,monospace;font-size:.87em">*.supp</code>), and experiment logs to keep production flow clean.</span></div>
+              <details><summary>Troubleshooting Checklist</summary>
+                <ul>
+                  <li>Confirm binary is Linux ELF built inside WSL, not a Windows PE.</li>
+                  <li>If Valgrind reports <em>ld-linux.so.2 / strlen redirection</em> → install <code>libc6-dbg:i386</code>.</li>
+                  <li>Rebuild with <code>-DCMAKE_BUILD_TYPE=Debug</code> for full stack traces.</li>
+                  <li>Run from the project root so relative paths resolve correctly.</li>
+                  <li>Verify debug loader: <code>ls /usr/lib/debug/lib/i386-linux-gnu/ld-linux.so.2</code></li>
+                </ul>
+              </details>
+            </article>
+          </div>
+
+        </div>
+      </div>
+    </main>
+    <footer class="footer"><div class="container">Progress saved in your browser · Valgrind 3.22.0 · WSL Ubuntu 24.04</div></footer>
+  </div>
+
+  <!-- ════════════════════ GIT SCREEN ════════════════════ -->
+  <div class="screen" id="screen-git">
+    <section class="section-hero">
+      <div class="container">
+        <div class="hero-badge" style="color:var(--brand-2)">🌿 Git · Version Control Essentials</div>
+        <h1>Git<br><span style="background:linear-gradient(90deg,#7c6fff,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Command Guide</span></h1>
+        <p>Master everyday Git workflows — syncing, branching, rebasing, amending, inspection, and clean branch management.</p>
+        <div class="hero-chips" id="gitChips">
+          <a class="chip" href="#git-card-1">Setup &amp; Config</a>
+          <a class="chip" href="#git-card-2">Init &amp; Clone</a>
+          <a class="chip" href="#git-card-3">Staging &amp; Commits</a>
+          <a class="chip" href="#git-card-4">Fetch &amp; Pull</a>
+          <a class="chip" href="#git-card-5">Push</a>
+          <a class="chip" href="#git-card-6">Branches</a>
+          <a class="chip" href="#git-card-7">New Branch</a>
+          <a class="chip" href="#git-card-8">Merging</a>
+          <a class="chip" href="#git-card-9">Rebasing</a>
+          <a class="chip" href="#git-card-10">Amend &amp; Push</a>
+          <a class="chip" href="#git-card-11">Log &amp; History</a>
+          <a class="chip" href="#git-card-12">Blame &amp; Show</a>
+          <a class="chip" href="#git-card-13">Delete Branch</a>
+          <a class="chip" href="#git-card-14">Quick Reference</a>
+        </div>
+      </div>
+    </section>
+
+    <main class="steps-section">
+      <div class="container">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input class="search-input" id="gitSearch" type="text" placeholder="Search Git commands or steps…" />
+        </div>
+
+        <div class="steps-timeline" style="margin-top:28px" id="gitTimeline">
+          <!-- GIT STEP 1 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-1">1</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-1"></div></div></div>
+          <div class="tl-card-wrap" style="padding-top:4px">
+            <article class="card git-step" id="git-card-1" data-search="config setup username email global local alias core editor credential store identity name">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 1</span><h2>Git Setup &amp; Configuration</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="0"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Before writing a single commit, configure your identity and preferences. These settings are embedded in every commit you make.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">set your identity</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Set your name — embedded in every commit</span>
+git config <span class="fl">--global</span> user.name <span class="str">"Your Name"</span>
+
+<span class="cmt"># Set your email</span>
+git config <span class="fl">--global</span> user.email <span class="str">"you@example.com"</span>
+
+<span class="cmt"># View all global settings</span>
+git config <span class="fl">--list</span>
+
+<span class="cmt"># View a single setting</span>
+git config user.name
+
+<span class="cmt"># Edit config file directly in editor</span>
+git config <span class="fl">--global --edit</span></code></pre>
+                </div>
+              </div>
+              <div class="cmd git-cmd"><div class="cmd-label">set default editor &amp; create aliases</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Use VS Code as commit message editor</span>
+git config <span class="fl">--global</span> core.editor <span class="str">"code --wait"</span>
+
+<span class="cmt"># Useful shorthand aliases</span>
+git config <span class="fl">--global</span> alias.st status
+git config <span class="fl">--global</span> alias.co checkout
+git config <span class="fl">--global</span> alias.br branch
+git config <span class="fl">--global</span> alias.lg <span class="str">"log --oneline --graph --all --decorate"</span>
+
+<span class="cmt"># Default branch name for new repos</span>
+git config <span class="fl">--global</span> init.defaultBranch main
+
+<span class="cmt"># Cache credentials so you don't retype password</span>
+git config <span class="fl">--global</span> credential.helper cache</code></pre>
+                </div>
+              </div>
+              <div class="callout tip"><span class="callout-icon">💡</span><span>Use <code style="font-family:JetBrains Mono,monospace;font-size:.87em">--global</code> for settings across all repos. Omit it to set config only for the current repo (stored in <code style="font-family:JetBrains Mono,monospace;font-size:.87em">.git/config</code>).</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 2 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-2">2</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-2"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-2" data-search="init clone new repository remote origin start create bare shallow depth url ssh https">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 2</span><h2>Init &amp; Clone a Repository</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="1"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Start a brand-new repository locally or clone an existing one from a remote URL.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">start a new repository</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/projects</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Create a folder and initialise Git inside it</span>
+mkdir my-project &amp;&amp; <span class="kw">cd</span> my-project
+git init
+
+<span class="cmt"># Initialise inside an existing folder</span>
+git init /path/to/folder
+
+<span class="cmt"># Inspect the hidden .git folder created</span>
+ls -la .git/</code></pre>
+                </div>
+              </div>
+              <div class="cmd git-cmd"><div class="cmd-label">clone from a remote</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/projects</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Clone via HTTPS</span>
+git clone https://github.com/user/repo.git
+
+<span class="cmt"># Clone via SSH (recommended — no password prompts)</span>
+git clone git@github.com:user/repo.git
+
+<span class="cmt"># Clone into a specific folder name</span>
+git clone &lt;url&gt; my-folder-name
+
+<span class="cmt"># Shallow clone — only latest N commits (much faster)</span>
+git clone <span class="fl">--depth 1</span> &lt;url&gt;
+
+<span class="cmt"># Clone a specific branch only</span>
+git clone <span class="fl">--branch develop --single-branch</span> &lt;url&gt;</code></pre>
+                </div>
+              </div>
+              <div class="callout info"><span class="callout-icon">ℹ</span><span>Cloning automatically creates an <code style="font-family:JetBrains Mono,monospace;font-size:.87em">origin</code> remote pointing at the source URL and tracks the default branch.</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 3 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-3">3</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-3"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-3" data-search="add stage commit message signed-off interactive patch hunk unstage restore status tracked untracked">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 3</span><h2>Staging &amp; Committing</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="2"><div class="done-check"></div> Done</label>
+              </div>
+              <p>The two-stage workflow: first <em>stage</em> exactly the changes you want, then <em>commit</em> them with a meaningful message.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">staging files</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Stage a specific file</span>
+git add &lt;filename&gt;
+
+<span class="cmt"># Stage multiple files</span>
+git add file1.cpp file2.h
+
+<span class="cmt"># Stage ALL changes (new + modified + deleted)</span>
+git add .
+
+<span class="cmt"># Stage only tracked modified/deleted files (skip new files)</span>
+git add <span class="fl">-u</span>
+
+<span class="cmt"># Stage changes interactively — choose per hunk</span>
+git add <span class="fl">-p</span>
+
+<span class="cmt"># Check what is staged vs unstaged</span>
+git status
+
+<span class="cmt"># Unstage a file (keep changes in working tree)</span>
+git restore <span class="fl">--staged</span> &lt;filename&gt;</code></pre>
+                </div>
+              </div>
+              <div class="cmd git-cmd"><div class="cmd-label">committing</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Commit with an inline message</span>
+git commit <span class="fl">-m</span> <span class="str">"Fix: resolve null pointer in elevator FSM"</span>
+
+<span class="cmt"># Commit with sign-off (required by many projects)</span>
+git commit <span class="fl">-s -m</span> <span class="str">"Fix: resolve null pointer in elevator FSM"</span>
+
+<span class="cmt"># Open editor for a full multi-line commit message</span>
+git commit
+
+<span class="cmt"># Stage all tracked files AND commit in one step</span>
+git commit <span class="fl">-a -m</span> <span class="str">"Update: refactor motor controller logic"</span>
+
+<span class="cmt"># Preview what is staged before committing</span>
+git diff <span class="fl">--staged</span></code></pre>
+                </div>
+              </div>
+              <div class="callout tip"><span class="callout-icon">💡</span><span>Write messages in imperative mood: <code style="font-family:JetBrains Mono,monospace;font-size:.87em">Fix bug</code> not <code style="font-family:JetBrains Mono,monospace;font-size:.87em">Fixed bug</code>. Keep the subject line under 72 characters.</span></div>
+            </article>
+          </div>
+          <!-- GIT STEP 4 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-4">4</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-4"></div></div></div>
+          <div class="tl-card-wrap" style="padding-top:4px">
+            <article class="card git-step" id="git-card-4" data-search="fetch pull remote download changes merge branch sync">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 4</span><h2>Fetch & Pull</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="3"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Sync your local repository with the remote — safely preview changes or merge them directly.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">download without merging</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Download latest changes — does NOT modify your working branch</span>
+git fetch
+
+<span class="cmt"># View what changed before merging</span>
+git log HEAD..origin/main --oneline</code></pre>
+                </div>
+              </div>
+              <div class="cmd git-cmd"><div class="cmd-label">download and merge into current branch</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Fetch + merge in one step</span>
+git pull
+
+<span class="cmt"># Pull with rebase (cleaner history)</span>
+git pull <span class="fl">--rebase</span></code></pre>
+                </div>
+              </div>
+              <div class="callout tip"><span class="callout-icon">💡</span><span>Prefer <code style="font-family:JetBrains Mono,monospace;font-size:.87em">git fetch</code> first to review changes before merging into critical branches.</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 5 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-5">5</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-5"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-5" data-search="push remote upstream set-upstream force lease origin publish send branch track tags all vv">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 5</span><h2>Pushing to Remote</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="4"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Send your committed work to the remote and set up tracking so future <code style="color:var(--brand);font-family:JetBrains Mono,monospace;font-size:.87em">push</code> commands need no extra arguments.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">everyday push</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Push current branch to its tracked remote</span>
+git push
+
+<span class="cmt"># Push a named branch to origin</span>
+git push origin &lt;branch-name&gt;
+
+<span class="cmt"># Push and set upstream tracking in one step (-u = --set-upstream)</span>
+git push <span class="fl">-u</span> origin &lt;branch-name&gt;
+
+<span class="cmt"># Push all local branches to remote</span>
+git push <span class="fl">--all</span> origin
+
+<span class="cmt"># Push all tags to remote</span>
+git push <span class="fl">--tags</span>
+
+<span class="cmt"># Show which remote each local branch tracks</span>
+git branch <span class="fl">-vv</span></code></pre>
+                </div>
+              </div>
+              <div class="cmd git-cmd"><div class="cmd-label">force push &amp; remote branch deletion</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Safe force push — aborts if remote has unseen commits</span>
+git push <span class="fl">--force-with-lease</span> origin &lt;branch-name&gt;
+
+<span class="cmt"># Hard force push — DANGER: overwrites remote unconditionally</span>
+git push <span class="fl">--force</span> origin &lt;branch-name&gt;
+
+<span class="cmt"># Delete a branch on the remote server</span>
+git push origin <span class="fl">--delete</span> &lt;branch-name&gt;
+
+<span class="cmt"># Verify the push succeeded (view last 5 remote commits)</span>
+git log origin/&lt;branch-name&gt; <span class="fl">--oneline -5</span></code></pre>
+                </div>
+              </div>
+              <div class="callout danger"><span class="callout-icon">⚡</span><span>Always prefer <code style="font-family:JetBrains Mono,monospace;font-size:.87em">--force-with-lease</code> over plain <code style="font-family:JetBrains Mono,monospace;font-size:.87em">--force</code>. It prevents overwriting a teammate’s commits you haven’t fetched yet.</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 6 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-6">6</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-6"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-6" data-search="branch list local remote all view branches">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 6</span><h2>Branch Listing</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="5"><div class="done-check"></div> Done</label>
+              </div>
+              <p>View local and remote branches to understand the current state of your repository.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">list branches</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># List local branches (* = current)</span>
+git branch
+
+<span class="cmt"># List all remote branches</span>
+git branch <span class="fl">-r</span>
+
+<span class="cmt"># List all local + remote branches</span>
+git branch <span class="fl">-a</span>
+
+<span class="cmt"># Show last commit on each branch</span>
+git branch <span class="fl">-v</span></code></pre>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 7 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-7">7</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-7"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-7" data-search="create new branch checkout switch push upstream set origin commit add">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 7</span><h2>Create a New Branch & Push</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="6"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Start fresh work from an up-to-date master, make changes, commit, and push to remote.</p>
+              <ol class="step-list">
+                <li><div class="step-num">1</div><span>Switch to master: <code>git checkout master</code></span></li>
+                <li><div class="step-num">2</div><span>Pull latest changes: <code>git pull</code></span></li>
+                <li><div class="step-num">3</div><span>Create and switch to new branch: <code>git checkout -b &lt;branch-name&gt;</code></span></li>
+                <li><div class="step-num">4</div><span>Make your code changes</span></li>
+                <li><div class="step-num">5</div><span>Stage files: <code>git add &lt;file1&gt; &lt;file2&gt; ... &lt;file-n&gt;</code></span></li>
+                <li><div class="step-num">6</div><span>Commit with sign-off: <code>git commit -s</code></span></li>
+                <li><div class="step-num">7</div><span>Add a meaningful commit message in the editor, then save and close</span></li>
+                <li><div class="step-num">8</div><span>Push to remote: <code>git push --set-upstream origin &lt;branch-name&gt;</code></span></li>
+              </ol>
+              <div class="cmd git-cmd" style="margin-top:14px"><div class="cmd-label">alternative — using git switch</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Modern alternative to checkout -b</span>
+git switch <span class="fl">-c</span> &lt;branch-name&gt;
+
+<span class="cmt"># Stage all tracked modified files at once</span>
+git add <span class="fl">-u</span>
+
+<span class="cmt"># Or stage everything including new files</span>
+git add .</code></pre>
+                </div>
+              </div>
+              <div class="callout tip"><span class="callout-icon">💡</span><span>Always start a new branch from an up-to-date master to minimise merge conflicts later.</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 8 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-8">8</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-8"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-8" data-search="merge branch no-ff fast-forward squash conflict resolve abort continue theirs ours strategy combine">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 8</span><h2>Merging Branches</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="7"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Combine work from one branch into another. Choose between fast-forward, an explicit merge commit, or squashing everything into one clean commit.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">merge strategies</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Fast-forward merge (default when history is linear)</span>
+git merge &lt;branch-name&gt;
+
+<span class="cmt"># Force a merge commit even when FF is possible (cleaner history)</span>
+git merge <span class="fl">--no-ff</span> &lt;branch-name&gt;
+
+<span class="cmt"># Squash all branch commits into one staged change, then commit</span>
+git merge <span class="fl">--squash</span> &lt;branch-name&gt;
+git commit <span class="fl">-m</span> <span class="str">"Squash merge: feature-x"</span>
+
+<span class="cmt"># Merge a remote tracking branch</span>
+git merge origin/&lt;branch-name&gt;
+
+<span class="cmt"># Preview what will be merged (dry run)</span>
+git log HEAD..&lt;branch-name&gt; <span class="fl">--oneline</span></code></pre>
+                </div>
+              </div>
+              <div class="cmd git-cmd"><div class="cmd-label">resolving merge conflicts</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># List all files that have conflicts</span>
+git diff <span class="fl">--name-only --diff-filter=U</span>
+
+<span class="cmt"># After manually editing conflicted files to resolve them:</span>
+git add &lt;resolved-file&gt;
+git merge <span class="fl">--continue</span>
+
+<span class="cmt"># Accept all changes from the incoming branch for a file</span>
+git checkout <span class="fl">--theirs</span> &lt;file&gt;
+
+<span class="cmt"># Keep your current version of a file</span>
+git checkout <span class="fl">--ours</span> &lt;file&gt;
+
+<span class="cmt"># Abort the merge and return to pre-merge state</span>
+git merge <span class="fl">--abort</span></code></pre>
+                </div>
+              </div>
+              <div class="callout tip"><span class="callout-icon">💡</span><span>Use <code style="font-family:JetBrains Mono,monospace;font-size:.87em">--no-ff</code> for feature branches so the merge is visible as a unit in history and can be reverted cleanly with one command.</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 9 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-9">9</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-9"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-9" data-search="rebase interactive squash fixup pick reword drop onto continue abort skip history linear clean replay">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 9</span><h2>Rebasing</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="8"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Replay commits on top of a different base to produce a clean, linear history — no merge commits cluttering the log.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">basic rebase</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Rebase current branch on top of master</span>
+git rebase master
+
+<span class="cmt"># Rebase onto origin/main after a fetch</span>
+git rebase origin/main
+
+<span class="cmt"># Rebase onto a completely different base (advanced)</span>
+git rebase <span class="fl">--onto</span> new-base old-base feature-branch
+
+<span class="cmt"># Continue after resolving a rebase conflict</span>
+git rebase <span class="fl">--continue</span>
+
+<span class="cmt"># Skip a conflicted commit and continue</span>
+git rebase <span class="fl">--skip</span>
+
+<span class="cmt"># Abort and return to the original branch state</span>
+git rebase <span class="fl">--abort</span></code></pre>
+                </div>
+              </div>
+              <div class="cmd git-cmd"><div class="cmd-label">interactive rebase — rewrite history</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Interactively edit the last 3 commits</span>
+git rebase <span class="fl">-i</span> HEAD~3
+
+<span class="cmt"># Actions available in the editor:</span>
+<span class="cmt">#  pick    — keep commit as-is</span>
+<span class="cmt">#  reword  — keep commit, edit its message</span>
+<span class="cmt">#  squash  — meld into previous (keep both messages)</span>
+<span class="cmt">#  fixup   — meld into previous (discard this message)</span>
+<span class="cmt">#  drop    — remove the commit entirely</span>
+<span class="cmt">#  edit    — pause here to amend code</span>
+
+<span class="cmt"># Squash all commits on this branch into one before merging</span>
+git rebase <span class="fl">-i</span> $(git merge-base HEAD main)</code></pre>
+                </div>
+              </div>
+              <div class="callout danger"><span class="callout-icon">⚡</span><span>Never rebase commits already pushed to a <strong>shared</strong> branch. Rewriting public history forces every collaborator to re-sync and causes painful conflicts.</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 10 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-10">10</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-10"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-10" data-search="amend existing branch rebase master push force update commit">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 10</span><h2>Use Existing Branch, Amend & Push</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="9"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Return to an existing branch, rebase it on the latest master, make changes, amend the commit, and force-push cleanly.</p>
+              <ol class="step-list">
+                <li><div class="step-num">1</div><span>Switch to master: <code>git checkout master</code></span></li>
+                <li><div class="step-num">2</div><span>Pull latest: <code>git pull</code></span></li>
+                <li><div class="step-num">3</div><span>Switch to existing branch: <code>git checkout &lt;branch-name&gt;</code></span></li>
+                <li><div class="step-num">4</div><span>Rebase onto master: <code>git rebase master</code></span></li>
+                <li><div class="step-num">5</div><span>Make your code changes</span></li>
+                <li><div class="step-num">6</div><span>Stage files: <code>git add &lt;file1&gt; ... &lt;file-n&gt;</code></span></li>
+                <li><div class="step-num">7</div><span>Amend the last commit: <code>git commit --amend</code></span></li>
+                <li><div class="step-num">8</div><span>Update message in editor, save and close</span></li>
+                <li><div class="step-num">9</div><span>Force push: <code>git push --force-with-lease origin &lt;branch-name&gt;</code></span></li>
+              </ol>
+              <div class="callout danger"><span class="callout-icon">⚡</span><span>Use <code style="font-family:JetBrains Mono,monospace;font-size:.87em">--force-with-lease</code> instead of <code style="font-family:JetBrains Mono,monospace;font-size:.87em">--force</code> — it prevents overwriting someone else's push on the same branch.</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 11 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-11">11</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-11"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-11" data-search="log commits history oneline stat details graph author date">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 11</span><h2>Log & Commit History</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="10"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Inspect your commit history in various levels of detail — from full metadata to a compact one-liner view.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">log variants</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Full commit details (author, date, message)</span>
+git log
+
+<span class="cmt"># Compact — one line per commit</span>
+git log <span class="fl">--oneline</span>
+
+<span class="cmt"># Show files changed in each commit</span>
+git log <span class="fl">--stat</span>
+
+<span class="cmt"># Visual branch graph</span>
+git log <span class="fl">--oneline --graph --all --decorate</span>
+
+<span class="cmt"># Filter by author</span>
+git log <span class="fl">--author=</span><span class="str">"Your Name"</span>
+
+<span class="cmt"># Filter by date range</span>
+git log <span class="fl">--since=</span><span class="str">"2 weeks ago"</span></code></pre>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 12 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-12">12</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-12"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-12" data-search="blame show diff file changes commit id who wrote line">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 12</span><h2>Blame & Show</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="11"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Track who changed what and inspect exactly what a commit introduced.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">investigate changes</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Show who last changed each line of a file</span>
+git blame &lt;filename&gt;
+
+<span class="cmt"># Blame with line range (e.g. lines 10-30)</span>
+git blame <span class="fl">-L 10,30</span> &lt;filename&gt;
+
+<span class="cmt"># Display full diff of a specific commit</span>
+git show &lt;commit-id&gt;
+
+<span class="cmt"># Show only the files changed in a commit</span>
+git show <span class="fl">--stat</span> &lt;commit-id&gt;
+
+<span class="cmt"># Show diff of a specific file across two commits</span>
+git diff &lt;commit-id-1&gt; &lt;commit-id-2&gt; -- &lt;filename&gt;</code></pre>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 13 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-13">13</div><div class="tl-line"><div class="tl-line-fill git-fill" id="gline-13"></div></div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-13" data-search="delete branch force -d -D remove local remote prune">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 13</span><h2>Delete a Branch</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="12"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Clean up merged or abandoned branches locally and on the remote.</p>
+              <div class="cmd git-cmd"><div class="cmd-label">delete local branch</div>
+                <div class="cmd-block"><div class="cmd-top"><div class="cmd-dot"></div><div class="cmd-dot"></div><div class="cmd-dot"></div><span class="cmd-cwd">~/project</span></div>
+                  <button class="copy-btn">Copy</button>
+                  <pre><code><span class="cmt"># Safe delete — only if branch is fully merged</span>
+git branch <span class="fl">-d</span> &lt;branch-name&gt;
+
+<span class="cmt"># Force delete — even if unmerged</span>
+git branch <span class="fl">-D</span> &lt;branch-name&gt;
+
+<span class="cmt"># Delete remote branch</span>
+git push origin <span class="fl">--delete</span> &lt;branch-name&gt;
+
+<span class="cmt"># Clean up stale remote-tracking refs</span>
+git fetch <span class="fl">--prune</span></code></pre>
+                </div>
+              </div>
+              <div class="callout warn"><span class="callout-icon">⚠</span><span><code style="font-family:JetBrains Mono,monospace;font-size:.87em">-D</code> is irreversible on unmerged branches. Confirm with <code style="font-family:JetBrains Mono,monospace;font-size:.87em">git branch --merged</code> before force-deleting.</span></div>
+            </article>
+          </div>
+
+          <!-- GIT STEP 14 -->
+          <div class="tl-track"><div class="tl-dot" id="gdot-14">14</div></div>
+          <div class="tl-card-wrap">
+            <article class="card git-step" id="git-card-14" data-search="quick reference cheatsheet stash status reset revert tag cherry-pick">
+              <div class="card-head">
+                <div class="card-title-group"><span class="step-tag git-tag">Step 14</span><h2>Quick Reference & Bonus Commands</h2></div>
+                <label class="done-label git-done-label"><input type="checkbox" class="git-done" data-idx="13"><div class="done-check"></div> Done</label>
+              </div>
+              <p>Handy supplementary commands for everyday Git workflows.</p>
+              <div class="cmd-ref-grid">
+                <div class="cmd-ref"><h4>Check Status</h4><p>See staged, unstaged, and untracked changes</p><code>git status</code></div>
+                <div class="cmd-ref"><h4>Stash Work</h4><p>Temporarily shelve uncommitted changes</p><code>git stash</code></div>
+                <div class="cmd-ref"><h4>Restore Stash</h4><p>Bring back the most recently stashed changes</p><code>git stash pop</code></div>
+                <div class="cmd-ref"><h4>Unstage a File</h4><p>Remove file from staging area without discarding edits</p><code>git restore --staged &lt;file&gt;</code></div>
+                <div class="cmd-ref"><h4>Undo Last Commit</h4><p>Keep changes but undo commit</p><code>git reset --soft HEAD~1</code></div>
+                <div class="cmd-ref"><h4>Cherry-pick</h4><p>Apply a specific commit to current branch</p><code>git cherry-pick &lt;id&gt;</code></div>
+                <div class="cmd-ref"><h4>Create Tag</h4><p>Mark a release or milestone</p><code>git tag v1.0.0</code></div>
+                <div class="cmd-ref"><h4>Compare Branches</h4><p>See difference between two branches</p><code>git diff main..feature</code></div>
+              </div>
+              <details style="margin-top:16px"><summary>Pro Tips for Clean History</summary>
+                <ul>
+                  <li>Write commit messages in imperative mood: <code>Fix memory leak in elevator FSM</code></li>
+                  <li>One logical change per commit — keep commits small and focused.</li>
+                  <li>Use <code>git rebase -i HEAD~N</code> to squash or reorder commits before pushing.</li>
+                  <li>Never rebase or amend commits already pushed to a shared branch.</li>
+                  <li>Use <code>git reflog</code> to recover from accidental resets or lost commits.</li>
+                </ul>
+              </details>
+            </article>
+          </div>
+
+        </div>
+      </div>
+    </main>
+    <footer class="footer"><div class="container">Progress saved in your browser · Git Essentials Reference Guide</div></footer>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+  /* ─── PARTICLES ─── */
+  const canvas = document.getElementById("particles");
+  const ctx = canvas.getContext("2d");
+  let W, H, particles = [];
+
+  function resizeCanvas() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+
+  for (let i = 0; i < 55; i++) {
+    particles.push({
+      x: Math.random() * 2000, y: Math.random() * 2000,
+      r: Math.random() * 1.4 + .3,
+      vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25,
+      a: Math.random() * .45 + .05
+    });
+  }
+
+  function drawParticles() {
+    ctx.clearRect(0, 0, W, H);
+    const isDark = document.documentElement.dataset.theme !== "light";
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? `rgba(0,212,170,${p.a})` : `rgba(108,99,255,${p.a * .5})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(drawParticles);
+  }
+  drawParticles();
+
+  /* ─── THEME ─── */
+  const html = document.documentElement;
+  const themeBtn = document.getElementById("themeBtn");
+  const themeIcon = document.getElementById("themeIcon");
+  const themeLabel = document.getElementById("themeLabel");
+  html.dataset.theme = localStorage.getItem("vg_theme") || "dark";
+  syncTheme();
+
+  themeBtn.addEventListener("click", () => {
+    html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("vg_theme", html.dataset.theme);
+    syncTheme();
+  });
+  function syncTheme() {
+    const dark = html.dataset.theme === "dark";
+    themeIcon.textContent = dark ? "☀" : "☾";
+    themeLabel.textContent = dark ? "Light" : "Dark";
+  }
+
+  /* ─── SCREEN MANAGER ─── */
+  const backBtn = document.getElementById("backBtn");
+  const progressPill = document.getElementById("progressPill");
+  let currentScreen = "landing";
+
+  function showScreen(name) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("screen-" + name).classList.add("active");
+    currentScreen = name;
+    backBtn.style.display = name === "landing" ? "none" : "flex";
+    progressPill.style.display = name === "landing" ? "none" : "flex";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (name !== "landing") {
+      setTimeout(() => { revealCards(); updateProgressFor(name); }, 80);
+    }
+  }
+
+  document.getElementById("navBrand").addEventListener("click", () => showScreen("landing"));
+  backBtn.addEventListener("click", () => showScreen("landing"));
+
+  /* ─── REVEAL ON SCROLL ─── */
+  function revealCards() {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((e, i) => {
+        if (e.isIntersecting) setTimeout(() => e.target.classList.add("reveal"), i * 70);
+      });
+    }, { threshold: 0.07 });
+    document.querySelectorAll(".card:not(.reveal)").forEach(c => obs.observe(c));
+  }
+
+  /* ─── PROGRESS ─── */
+  const WSL_KEY = "vg_wsl_steps";
+  const GIT_KEY = "vg_git_steps";
+  const WSL_TOTAL = 5;
+  const GIT_TOTAL = 14;
+
+  function loadArr(key, len) {
+    const s = JSON.parse(localStorage.getItem(key) || "[]");
+    while (s.length < len) s.push(false);
+    return s;
+  }
+
+  function updateProgressFor(screen) {
+    if (screen === "wsl") {
+      const arr = loadArr(WSL_KEY, WSL_TOTAL);
+      renderProgress(arr, WSL_TOTAL, "wdot-", "wline-", "wsl-done", "wsl-fill", "wsl", "git");
+    } else if (screen === "git") {
+      const arr = loadArr(GIT_KEY, GIT_TOTAL);
+      renderProgress(arr, GIT_TOTAL, "gdot-", "gline-", "git-done", "git-fill", "git", "wsl");
+    }
+  }
+
+  function renderProgress(arr, total, dotPfx, linePfx, cbClass, fillClass, doneClass, otherDone) {
+    const done = arr.filter(Boolean).length;
+    document.getElementById("progressText").textContent = `${done} / ${total}`;
+    document.getElementById("progressFill").style.width = `${(done / total) * 100}%`;
+
+    for (let i = 1; i <= total; i++) {
+      const dot = document.getElementById(dotPfx + i);
+      const line = document.getElementById(linePfx + i);
+      const card = document.querySelector(`#${dotPfx.replace("dot-","card-").replace("-","-card-")}`.replace("card-wdot-card-","git-card-")); // handled below
+      if (dot) {
+        if (arr[i - 1]) {
+          dot.classList.add("done");
+          dot.classList.remove("git-done");
+          if (doneClass === "git-done") { dot.classList.remove("done"); dot.classList.add("git-done"); }
+          dot.textContent = "✓";
+        } else {
+          dot.classList.remove("done", "git-done");
+          dot.textContent = i;
+        }
+      }
+      if (line) line.style.height = arr[i - 1] ? "100%" : "0%";
+    }
+
+    // card completion class
+    document.querySelectorAll(`.${cbClass.replace("-done","")}-step`).forEach((card, idx) => {
+      card.classList.remove("completed", "git-completed");
+      if (arr[idx]) card.classList.add(doneClass === "git-done" ? "git-completed" : "completed");
+    });
+  }
+
+  function setupCheckboxes(selector, key, total, dotPfx, linePfx, fillClass, doneClass) {
+    const cbs = document.querySelectorAll(selector);
+    const arr = loadArr(key, total);
+    cbs.forEach(cb => { cb.checked = !!arr[+cb.dataset.idx]; });
+    cbs.forEach(cb => {
+      cb.addEventListener("change", () => {
+        arr[+cb.dataset.idx] = cb.checked;
+        localStorage.setItem(key, JSON.stringify(arr));
+        updateProgressFor(currentScreen);
+      });
+    });
+  }
+
+  setupCheckboxes(".wsl-done", WSL_KEY, WSL_TOTAL, "wdot-", "wline-", "wsl-fill", "wsl");
+  setupCheckboxes(".git-done", GIT_KEY, GIT_TOTAL, "gdot-", "gline-", "git-fill", "git-done");
+
+  /* ─── COPY BUTTONS ─── */
+  document.querySelectorAll(".copy-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const code = btn.closest(".cmd-block").querySelector("code");
+      try {
+        await navigator.clipboard.writeText(code ? code.innerText : "");
+        btn.textContent = "Copied ✓"; btn.classList.add("copied");
+      } catch { btn.textContent = "Failed"; }
+      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("copied"); }, 1800);
+    });
+  });
+
+
+  /* ─── SEARCH ─── */
+  function setupSearch(inputId, stepClass) {
+    document.getElementById(inputId).addEventListener("input", function () {
+      const q = this.value.trim().toLowerCase();
+      document.querySelectorAll("." + stepClass).forEach(step => {
+        const match = (step.dataset.search + " " + step.innerText).toLowerCase().includes(q);
+        const wrap = step.closest(".tl-card-wrap");
+        const track = wrap ? wrap.previousElementSibling : null;
+        if (wrap) wrap.style.display = match ? "" : "none";
+        if (track) track.style.display = match ? "" : "none";
+      });
+    });
+  }
+  setupSearch("wslSearch", "wsl-step");
+  setupSearch("gitSearch", "git-step");
+</script>
+</body>
+</html>
